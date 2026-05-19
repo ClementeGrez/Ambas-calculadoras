@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Estacionamientos · GPS Property</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:     #0D1B2A;
+    --navy-mid: #0F2236;
+    --navy-lt:  #162840;
+    --gold:     #E8A020;
+    --gold-dk:  #C98A18;
+    --cyan:     #4FC3F7;
+    --green:    #66BB6A;
+    --white:    #FFFFFF;
+    --gray:     #B0BEC5;
+    --gray-dk:  #607D8B;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--navy); color: var(--white); font-family: 'Barlow', sans-serif; min-height: 100vh; padding: 0 0 60px; }
+
+  .topbar { display: flex; height: 6px; }
+  .topbar span { flex: 1; }
+  .topbar span:nth-child(1) { background: var(--gold); }
+  .topbar span:nth-child(2) { background: var(--cyan); }
+  .topbar span:nth-child(3) { background: var(--green); }
+
+  header { background: var(--navy-mid); padding: 24px 40px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--navy-lt); }
+  .logo { display: flex; align-items: baseline; gap: 14px; }
+  .logo-gps { font-family: 'Barlow Condensed', sans-serif; font-size: 48px; font-weight: 800; color: var(--gold); letter-spacing: -1px; line-height: 1; }
+  .logo-sep { width: 2px; height: 36px; background: var(--navy-lt); }
+  .logo-text { display: flex; flex-direction: column; gap: 2px; }
+  .logo-text strong { font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 700; color: var(--white); letter-spacing: 2px; }
+  .logo-text span { font-size: 10px; color: var(--gray); letter-spacing: 1px; }
+  .header-badge { background: var(--navy-lt); border: 1px solid var(--gold); border-radius: 4px; padding: 5px 14px; font-size: 11px; font-weight: 600; color: var(--gold); letter-spacing: 1.5px; text-transform: uppercase; }
+
+  /* TABS */
+  .tabs-wrapper { max-width: 1100px; margin: 0 auto; padding: 32px 24px 0; }
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--navy-lt); margin-bottom: 32px; }
+  .tab-btn {
+    padding: 14px 32px; background: transparent; border: none; cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--gray-dk);
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .tab-btn:hover { color: var(--gray); }
+  .tab-btn.active-a { color: var(--gold); border-bottom-color: var(--gold); }
+  .tab-btn.active-b { color: var(--cyan); border-bottom-color: var(--cyan); }
+  .tab-desc { font-size: 11px; display: block; font-weight: 400; letter-spacing: 0; margin-top: 2px; opacity: 0.7; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* LAYOUT */
+  .layout { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
+  .panel { background: var(--navy-mid); border: 1px solid var(--navy-lt); border-radius: 8px; padding: 28px 24px; position: sticky; top: 24px; }
+  .panel-title { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; color: var(--gray); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 22px; padding-bottom: 12px; border-bottom: 1px solid var(--navy-lt); }
+  .field { margin-bottom: 20px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: var(--gray); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .field input { width: 100%; background: var(--navy-lt); border: 1px solid #1E3A5F; border-radius: 6px; color: var(--white); font-family: 'Barlow', sans-serif; font-size: 22px; font-weight: 600; padding: 14px; outline: none; transition: border-color 0.2s; text-align: center; }
+  .field input:focus { border-color: var(--gold); }
+
+  .btn-calc { width: 100%; background: var(--gold); color: var(--navy); border: none; border-radius: 6px; padding: 13px; font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 1px; cursor: pointer; transition: background 0.2s, transform 0.1s; margin-top: 4px; }
+  .btn-calc:hover { background: var(--gold-dk); }
+  .btn-calc:active { transform: scale(0.98); }
+  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn-sec { flex: 1; background: transparent; border: 1px solid #1E3A5F; border-radius: 6px; color: var(--gray); font-family: 'Barlow', sans-serif; font-size: 12px; font-weight: 500; padding: 9px; cursor: pointer; transition: border-color 0.2s, color 0.2s; }
+  .btn-sec:hover { border-color: var(--gold); color: var(--gold); }
+  .note { margin-top: 20px; font-size: 11px; color: var(--gray-dk); line-height: 1.6; border-left: 2px solid var(--gold); padding-left: 10px; }
+
+  .results { display: flex; flex-direction: column; gap: 20px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat-card { background: var(--navy-mid); border-radius: 8px; padding: 18px 16px 16px; border-top: 3px solid transparent; transition: transform 0.2s; }
+  .stat-card:hover { transform: translateY(-2px); }
+  .stat-card.gold   { border-top-color: var(--gold); }
+  .stat-card.green  { border-top-color: var(--green); }
+  .stat-card.purple { border-top-color: #AB47BC; }
+  .stat-num { font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+  .stat-card.gold   .stat-num { color: var(--gold); }
+  .stat-card.green  .stat-num { color: var(--green); }
+  .stat-card.purple .stat-num { color: #AB47BC; }
+  .stat-lbl { font-size: 11px; color: var(--gray); line-height: 1.3; }
+
+  .table-section { background: var(--navy-mid); border: 1px solid var(--navy-lt); border-radius: 8px; overflow: hidden; }
+  .table-header { padding: 16px 20px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--navy-lt); }
+  .table-header h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  .table-header h3.green { color: var(--green); }
+  .table-header h3.cyan  { color: var(--cyan); }
+  .badge { font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 20px; letter-spacing: 0.5px; }
+  .badge.green { background: rgba(102,187,106,0.12); color: var(--green); }
+  .badge.cyan  { background: rgba(79,195,247,0.12); color: var(--cyan); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead th { padding: 10px 16px; font-size: 10px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 1.2px; text-align: left; background: #0D1F33; border-bottom: 1px solid var(--navy-lt); }
+  tbody tr { border-bottom: 1px solid #0D1F33; transition: background 0.15s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody td { padding: 11px 16px; font-size: 13px; color: var(--white); vertical-align: middle; }
+  tbody td.num   { color: var(--green); font-weight: 600; font-size: 14px; }
+  tbody td.num-c { color: var(--cyan);  font-weight: 600; font-size: 14px; }
+  tbody td.result { color: var(--gold); font-weight: 700; font-size: 16px; }
+  tbody td.muted { color: var(--gray);  font-size: 12px; }
+
+  footer { background: var(--navy-mid); border-top: 1px solid var(--navy-lt); padding: 20px 40px; display: flex; align-items: center; justify-content: space-between; margin-top: 60px; }
+  footer p { font-size: 11px; color: var(--gray-dk); }
+  footer strong { color: var(--gold); }
+
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    .panel { position: static; }
+    header { padding: 16px 20px; flex-direction: column; gap: 10px; align-items: flex-start; }
+    .tab-btn { padding: 10px 16px; font-size: 13px; }
+    footer { flex-direction: column; gap: 8px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar"><span></span><span></span><span></span></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-gps">GPS</div>
+    <div class="logo-sep"></div>
+    <div class="logo-text">
+      <strong>GLOBAL PROPERTY SOLUTIONS</strong>
+      <span>VITACURA · LAS CONDES · ZONA ORIENTE</span>
+    </div>
+  </div>
+  <div class="header-badge">Calculadora de Estacionamientos</div>
+</header>
+
+<div class="tabs-wrapper">
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active-a" onclick="setTab('a')" id="tab-a">
+      ¿Cuántos m² necesito?
+      <span class="tab-desc">Ingresa N° de estacionamientos → obtén m²</span>
+    </button>
+    <button class="tab-btn" onclick="setTab('b')" id="tab-b">
+      ¿Cuántos estacionamientos me caben?
+      <span class="tab-desc">Ingresa superficie en m² → obtén estacionamientos</span>
+    </button>
+  </div>
+
+  <!-- TAB A: estacionamientos → m² -->
+  <div class="tab-content active" id="content-a">
+    <div class="layout">
+      <div class="panel">
+        <div class="panel-title">Datos de entrada</div>
+        <div class="field">
+          <label>N° de estacionamientos requeridos</label>
+          <input type="number" id="a-estac" value="200" min="1" step="10" oninput="calcA()">
+        </div>
+        <button class="btn-calc" onclick="calcA()">Calcular</button>
+        <div class="btn-row">
+          <button class="btn-sec" onclick="copiarA()">&#128203; Copiar</button>
+          <button class="btn-sec" onclick="csvA()">&#8659; CSV</button>
+        </div>
+        <div class="note">
+          <strong style="color:var(--green)">Terreno:</strong> cabida física con factor de circulación, rampas y maniobra (OGUC).<br><br>
+          <strong style="color:var(--cyan)">Oficinas:</strong> ratio normativo según categoría de edificio en zona oriente.<br><br>
+          Dimensión mínima OGUC: 5,00 × 2,50 m por cupo.
+        </div>
+      </div>
+      <div class="results">
+        <div class="cards-grid">
+          <div class="stat-card gold">
+            <div class="stat-num" id="a-c1">200</div>
+            <div class="stat-lbl">Estacionamientos<br>requeridos</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-num" id="a-c2">4.400 m²</div>
+            <div class="stat-lbl">m² terreno<br>mínimo (superficie)</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-num" id="a-c3">5.000 m²</div>
+            <div class="stat-lbl">m² edificio<br>mínimo (premium)</div>
+          </div>
+        </div>
+        <div class="table-section">
+          <div class="table-header">
+            <h3 class="green">Terreno — Cabida física referencial</h3>
+            <span class="badge green">2 categorías</span>
+          </div>
+          <table>
+            <thead><tr><th>Modalidad</th><th>m² / estac.</th><th id="a-th1">m² para 200 estac.</th><th>Observación</th></tr></thead>
+            <tbody id="a-tbody1"></tbody>
+          </table>
+        </div>
+        <div class="table-section">
+          <div class="table-header">
+            <h3 class="cyan">Edificio de oficinas — Ratio normativo</h3>
+            <span class="badge cyan">3 categorías</span>
+          </div>
+          <table>
+            <thead><tr><th>Categoría edificio</th><th>Ratio (m² ofic. / estac.)</th><th id="a-th2">m² para 200 estac.</th><th>Referencia zona oriente</th></tr></thead>
+            <tbody id="a-tbody2"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB B: m² → estacionamientos -->
+  <div class="tab-content" id="content-b">
+    <div class="layout">
+      <div class="panel">
+        <div class="panel-title">Datos de entrada</div>
+        <div class="field">
+          <label>Superficie disponible (m²)</label>
+          <input type="number" id="b-sup" value="5000" min="1" step="100" oninput="calcB()">
+        </div>
+        <button class="btn-calc" onclick="calcB()">Calcular</button>
+        <div class="btn-row">
+          <button class="btn-sec" onclick="copiarB()">&#128203; Copiar</button>
+          <button class="btn-sec" onclick="csvB()">&#8659; CSV</button>
+        </div>
+        <div class="note">
+          <strong style="color:var(--green)">Terreno:</strong> cabida física con factor de circulación, rampas y maniobra (OGUC).<br><br>
+          <strong style="color:var(--cyan)">Oficinas:</strong> ratio normativo según categoría de edificio en zona oriente.<br><br>
+          Dimensión mínima OGUC: 5,00 × 2,50 m por cupo.
+        </div>
+      </div>
+      <div class="results">
+        <div class="cards-grid">
+          <div class="stat-card gold">
+            <div class="stat-num" id="b-c1">5.000 m²</div>
+            <div class="stat-lbl">Superficie<br>ingresada</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-num" id="b-c2">227</div>
+            <div class="stat-lbl">Estac. máx.<br>terreno (superficie)</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-num" id="b-c3">200</div>
+            <div class="stat-lbl">Estac. máx.<br>edificio premium</div>
+          </div>
+        </div>
+        <div class="table-section">
+          <div class="table-header">
+            <h3 class="green">Terreno — Cabida física referencial</h3>
+            <span class="badge green">2 categorías</span>
+          </div>
+          <table>
+            <thead><tr><th>Modalidad</th><th>m² / estac.</th><th id="b-th1">Estac. para 5.000 m²</th><th>Observación</th></tr></thead>
+            <tbody id="b-tbody1"></tbody>
+          </table>
+        </div>
+        <div class="table-section">
+          <div class="table-header">
+            <h3 class="cyan">Edificio de oficinas — Ratio normativo</h3>
+            <span class="badge cyan">3 categorías</span>
+          </div>
+          <table>
+            <thead><tr><th>Categoría edificio</th><th>Ratio (m² ofic. / estac.)</th><th id="b-th2">Estac. para 5.000 m²</th><th>Referencia zona oriente</th></tr></thead>
+            <tbody id="b-tbody2"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <p><strong>GPS Property</strong> · Global Property Solutions · gpsproperty.cl · +56 9 4454 7000</p>
+  <p>Isidora Goyenechea 3621, Las Condes, Santiago · <strong>Calculadora referencial 2026</strong></p>
+</footer>
+
+<script>
+const terreno = [
+  { mod: 'Subterráneo (con circulaciones, rampas, pilares)', m2: 28, obs: 'Factor circulación incluido — OGUC' },
+  { mod: 'Superficie / terreno abierto', m2: 22, obs: 'Sin rampas, más eficiente. Tipo automotora' },
+];
+const oficina = [
+  { cat: 'Premium (edificios nuevos zona oriente)', ratio: 25, ref: 'Apoquindo, El Golf, Vitacura' },
+  { cat: 'Estándar (edificios típicos)',            ratio: 33, ref: 'Las Condes, Lo Barnechea' },
+  { cat: 'Antiguo / menor dotación',               ratio: 45, ref: 'Edificios pre-2000, Providencia' },
+];
+
+function fmt(n) { return Math.round(n).toLocaleString('es-CL'); }
+
+function setTab(t) {
+  document.getElementById('content-a').classList.toggle('active', t === 'a');
+  document.getElementById('content-b').classList.toggle('active', t === 'b');
+  document.getElementById('tab-a').className = 'tab-btn' + (t === 'a' ? ' active-a' : '');
+  document.getElementById('tab-b').className = 'tab-btn' + (t === 'b' ? ' active-b' : '');
+}
+
+function calcA() {
+  const n = parseInt(document.getElementById('a-estac').value) || 200;
+  document.getElementById('a-c1').textContent = n;
+  document.getElementById('a-c2').textContent = fmt(terreno[1].m2 * n) + ' m²';
+  document.getElementById('a-c3').textContent = fmt(oficina[0].ratio * n) + ' m²';
+  document.getElementById('a-th1').textContent = `m² para ${n} estac.`;
+  document.getElementById('a-th2').textContent = `m² para ${n} estac.`;
+  document.getElementById('a-tbody1').innerHTML = terreno.map(r =>
+    `<tr><td>${r.mod}</td><td class="num">${r.m2} m²</td><td class="result">${fmt(r.m2*n)} m²</td><td class="muted">${r.obs}</td></tr>`
+  ).join('');
+  document.getElementById('a-tbody2').innerHTML = oficina.map(r =>
+    `<tr><td>${r.cat}</td><td class="num-c">1 c/ ${r.ratio} m²</td><td class="result">${fmt(r.ratio*n)} m²</td><td class="muted">${r.ref}</td></tr>`
+  ).join('');
+}
+
+function calcB() {
+  const sup = parseInt(document.getElementById('b-sup').value) || 5000;
+  document.getElementById('b-c1').textContent = fmt(sup) + ' m²';
+  document.getElementById('b-c2').textContent = Math.floor(sup / terreno[1].m2);
+  document.getElementById('b-c3').textContent = Math.floor(sup / oficina[0].ratio);
+  document.getElementById('b-th1').textContent = `Estac. para ${fmt(sup)} m²`;
+  document.getElementById('b-th2').textContent = `Estac. para ${fmt(sup)} m²`;
+  document.getElementById('b-tbody1').innerHTML = terreno.map(r =>
+    `<tr><td>${r.mod}</td><td class="num">${r.m2} m²</td><td class="result">${Math.floor(sup/r.m2)} estac.</td><td class="muted">${r.obs}</td></tr>`
+  ).join('');
+  document.getElementById('b-tbody2').innerHTML = oficina.map(r =>
+    `<tr><td>${r.cat}</td><td class="num-c">1 c/ ${r.ratio} m²</td><td class="result">${Math.floor(sup/r.ratio)} estac.</td><td class="muted">${r.ref}</td></tr>`
+  ).join('');
+}
+
+function copiarA() {
+  const n = parseInt(document.getElementById('a-estac').value) || 200;
+  let txt = `GPS · CALCULADORA ESTACIONAMIENTOS\nN° requeridos: ${n}\n\nTERRENO\n`;
+  terreno.forEach(r => { txt += `${r.mod}\t${r.m2} m²\t${fmt(r.m2*n)} m²\n`; });
+  txt += `\nEDIFICIO OFICINAS\n`;
+  oficina.forEach(r => { txt += `${r.cat}\t1c/${r.ratio}m²\t${fmt(r.ratio*n)} m²\n`; });
+  copiar(txt, 'a');
+}
+
+function copiarB() {
+  const sup = parseInt(document.getElementById('b-sup').value) || 5000;
+  let txt = `GPS · CALCULADORA INVERSA\nSuperficie: ${fmt(sup)} m²\n\nTERRENO\n`;
+  terreno.forEach(r => { txt += `${r.mod}\t${r.m2} m²\t${Math.floor(sup/r.m2)} estac.\n`; });
+  txt += `\nEDIFICIO OFICINAS\n`;
+  oficina.forEach(r => { txt += `${r.cat}\t1c/${r.ratio}m²\t${Math.floor(sup/r.ratio)} estac.\n`; });
+  copiar(txt, 'b');
+}
+
+function copiar(txt, tab) {
+  navigator.clipboard.writeText(txt).then(() => {
+    const btns = document.querySelectorAll(`#content-${tab} .btn-sec`);
+    const orig = btns[0].innerHTML;
+    btns[0].innerHTML = '✓ Copiado';
+    btns[0].style.color = 'var(--green)';
+    setTimeout(() => { btns[0].innerHTML = orig; btns[0].style.color = ''; }, 2000);
+  });
+}
+
+function csvA() {
+  const n = parseInt(document.getElementById('a-estac').value) || 200;
+  let csv = `"GPS CALCULADORA","N° estac.",${n},""\n\n"TERRENO","m²/estac.","m² para ${n} estac.","Obs"\n`;
+  terreno.forEach(r => { csv += `"${r.mod}",${r.m2},${r.m2*n},"${r.obs}"\n`; });
+  csv += `\n"OFICINAS","Ratio","m² para ${n} estac.","Ref"\n`;
+  oficina.forEach(r => { csv += `"${r.cat}","1c/${r.ratio}m²",${r.ratio*n},"${r.ref}"\n`; });
+  descargar(csv, `gps-estac-${n}.csv`);
+}
+
+function csvB() {
+  const sup = parseInt(document.getElementById('b-sup').value) || 5000;
+  let csv = `"GPS CALCULADORA INVERSA","Superficie",${sup},"m²"\n\n"TERRENO","m²/estac.","Estac. para ${sup} m²","Obs"\n`;
+  terreno.forEach(r => { csv += `"${r.mod}",${r.m2},${Math.floor(sup/r.m2)},"${r.obs}"\n`; });
+  csv += `\n"OFICINAS","Ratio","Estac. para ${sup} m²","Ref"\n`;
+  oficina.forEach(r => { csv += `"${r.cat}","1c/${r.ratio}m²",${Math.floor(sup/r.ratio)},"${r.ref}"\n`; });
+  descargar(csv, `gps-inversa-${sup}m2.csv`);
+}
+
+function descargar(csv, nombre) {
+  const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nombre;
+  a.click();
+}
+
+calcA();
+calcB();
+</script>
+</body>
+</html>
